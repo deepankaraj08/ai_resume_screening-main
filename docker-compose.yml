@@ -1,0 +1,29 @@
+services:
+  backend:
+    build:
+      context: ./ml-model
+      dockerfile: Dockerfile
+    container_name: backend
+    ports:
+      - "8000:8000"
+    networks:
+      - resume-app-net
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./frontend/ai_resume_screening
+      dockerfile: Dockerfile
+    container_name: frontend
+    ports:
+      - "8080:80"
+    depends_on:
+      backend:
+        condition: service_healthy  # wait for the model to load, else first /api calls return 502
+    networks:
+      - resume-app-net
+    restart: unless-stopped
+
+networks:
+  resume-app-net:
+    driver: bridge
