@@ -20,6 +20,10 @@ spec:
           imagePullPolicy: IfNotPresent   # pulled from Docker Hub (pushed by Jenkins), then cached on the node
           ports:
             - containerPort: 8000
+          envFrom:
+            - secretRef:
+                name: jira-credentials
+                optional: true
           resources:
             requests:
               cpu: "250m"

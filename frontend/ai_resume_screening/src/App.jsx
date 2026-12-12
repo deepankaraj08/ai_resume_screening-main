@@ -3,6 +3,7 @@ import { Download, RotateCcw, Check } from "lucide-react";
 import UploadForm from "./components/UploadForm";
 import ResultsGrid from "./components/ResultsGrid";
 import Dashboard from "./components/Dashboard";
+import KanbanBoard from "./components/KanbanBoard";
 import Loader from "./components/Loader";
 import { downloadReport } from "./services/api";
 
@@ -65,6 +66,8 @@ export default function App() {
         setLoading={setLoading}
         loading={loading}
       />
+
+      <KanbanBoard />
 
       {/* Loading state */}
       {loading && <Loader />}

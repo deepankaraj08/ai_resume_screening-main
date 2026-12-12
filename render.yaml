@@ -10,3 +10,23 @@ services:
     envVars:
       - key: PYTHON_VERSION
         value: 3.11.9
+      - key: JIRA_BASE_URL
+        sync: false
+      - key: JIRA_EMAIL
+        sync: false
+      - key: JIRA_API_TOKEN
+        sync: false
+      - key: JIRA_PROJECT_KEY
+        sync: false
+      - key: JIRA_ISSUE_TYPE
+        value: Task
+      - key: JIRA_STORY_ISSUE_TYPE
+        value: Story
+      - key: JIRA_WEBHOOK_SECRET
+        sync: false
+      - key: JIRA_INTEGRATION_SECRET
+        sync: false
+      - key: JIRA_SUCCESS_TRANSITION
+        value: Done
+      - key: JIRA_FAILURE_TRANSITION
+        value: In Progress

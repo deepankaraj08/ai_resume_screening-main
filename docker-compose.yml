@@ -6,6 +6,17 @@ services:
     container_name: backend
     ports:
       - "8000:8000"
+    environment:
+      JIRA_BASE_URL: ${JIRA_BASE_URL:-}
+      JIRA_EMAIL: ${JIRA_EMAIL:-}
+      JIRA_API_TOKEN: ${JIRA_API_TOKEN:-}
+      JIRA_PROJECT_KEY: ${JIRA_PROJECT_KEY:-}
+      JIRA_ISSUE_TYPE: ${JIRA_ISSUE_TYPE:-Task}
+      JIRA_STORY_ISSUE_TYPE: ${JIRA_STORY_ISSUE_TYPE:-Story}
+      JIRA_WEBHOOK_SECRET: ${JIRA_WEBHOOK_SECRET:-}
+      JIRA_INTEGRATION_SECRET: ${JIRA_INTEGRATION_SECRET:-}
+      JIRA_SUCCESS_TRANSITION: ${JIRA_SUCCESS_TRANSITION:-Done}
+      JIRA_FAILURE_TRANSITION: ${JIRA_FAILURE_TRANSITION:-In Progress}
     networks:
       - resume-app-net
     restart: unless-stopped

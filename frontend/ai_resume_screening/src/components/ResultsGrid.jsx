@@ -1,10 +1,13 @@
 import { useState } from "react";
 import { ChevronDown, ChevronUp, AlertCircle, ShieldCheck } from "lucide-react";
+import { createJiraIssue } from "../services/api";
 
 export default function ResultsGrid({ results }) {
   const [activeTab, setActiveTab] = useState("all");
   const [search, setSearch] = useState("");
   const [expandedId, setExpandedId] = useState(null);
+  const [jiraMessage, setJiraMessage] = useState("");
+  const [jiraLoading, setJiraLoading] = useState(false);
 
   if (!results || results.length === 0) return null;
 
@@ -31,6 +34,22 @@ export default function ResultsGrid({ results }) {
     if (status === "Selected") return "badge badge-selected";
     if (status === "Consider") return "badge badge-consider";
     return "badge badge-rejected";
+  };
+
+  const handleCreateJiraIssue = async (candidate) => {
+    try {
+      setJiraLoading(true);
+      setJiraMessage("");
+      const issue = await createJiraIssue(candidate);
+      setJiraMessage(`Created ${issue.issue_key}`);
+    } catch (err) {
+      console.error(err);
+      setJiraMessage(
+        err?.response?.data?.detail || "Failed to create Jira issue."
+      );
+    } finally {
+      setJiraLoading(false);
+    }
   };
 
   return (
@@ -224,6 +243,18 @@ export default function ResultsGrid({ results }) {
                 Fairness Verified: No demographic or non-job-relevant bias indicators detected.
               </span>
             )}
+          </div>
+
+          <div className="detail-row">
+            <button
+              type="button"
+              className="btn-secondary"
+              disabled={jiraLoading}
+              onClick={() => handleCreateJiraIssue(filtered[expandedId])}
+            >
+              {jiraLoading ? "Creating Jira issue..." : "Create Jira Issue"}
+            </button>
+            {jiraMessage && <span>{jiraMessage}</span>}
           </div>
         </div>
       )}

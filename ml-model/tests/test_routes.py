@@ -72,3 +72,96 @@ def test_valid_txt_resume_is_scored():
     response = _analyze("resume.txt", b"Python developer with 3 years of experience in SQL")
     assert response.status_code == 200
     assert response.json()["results"][0]["final_score"] > 0
+
+
+def test_create_jira_issue_returns_issue_url(monkeypatch):
+    async def fake_create_issue(candidate, project_key=None):
+        assert candidate["status"] == "Selected"
+        assert project_key is None
+        return {"key": "RES-42"}
+
+    monkeypatch.setattr("app.api.routes.jira_client.create_issue", fake_create_issue)
+    monkeypatch.setattr(
+        "app.api.routes.jira_client.base_url", "https://example.atlassian.net"
+    )
+
+    response = client.post(
+        "/jira/issues",
+        json={"candidate": {"status": "Selected"}},
+    )
+
+    assert response.status_code == 200
+    assert response.json() == {
+        "issue_key": "RES-42",
+        "issue_url": "https://example.atlassian.net/browse/RES-42",
+    }
+
+
+def test_jira_webhook_requires_configured_secret(monkeypatch):
+    monkeypatch.setenv("JIRA_WEBHOOK_SECRET", "webhook-secret")
+
+    response = client.post(
+        "/jira/webhooks",
+        headers={"X-Jira-Webhook-Secret": "wrong"},
+        json={"webhookEvent": "jira:issue_updated", "issue": {"key": "RES-42"}},
+    )
+
+    assert response.status_code == 401
+
+
+def test_jira_webhook_returns_event_summary(monkeypatch):
+    monkeypatch.setenv("JIRA_WEBHOOK_SECRET", "webhook-secret")
+
+    response = client.post(
+        "/jira/webhooks",
+        headers={"X-Jira-Webhook-Secret": "webhook-secret"},
+        json={"webhookEvent": "jira:issue_updated", "issue": {"key": "RES-42"}},
+    )
+
+    assert response.status_code == 200
+    assert response.json() == {
+        "received": True,
+        "event": "jira:issue_updated",
+        "issue_key": "RES-42",
+    }
+
+
+def test_jira_webhook_accepts_url_secret(monkeypatch):
+    monkeypatch.setenv("JIRA_WEBHOOK_SECRET", "webhook-secret")
+
+    response = client.post(
+        "/jira/webhooks?secret=webhook-secret",
+        json={"webhookEvent": "jira:issue_updated", "issue": {"key": "RES-42"}},
+    )
+
+    assert response.status_code == 200
+
+
+def test_build_status_updates_jira(monkeypatch):
+    async def fake_add_build_comment(issue_key, build_number, status, build_url, commit):
+        assert issue_key == "RES-42"
+        assert build_number == "15"
+        assert status == "SUCCESS"
+        assert build_url == "https://jenkins.example/job/15"
+        assert commit == "abc123"
+        return {"issue_key": issue_key, "status": status, "transition": "Done"}
+
+    monkeypatch.setenv("JIRA_INTEGRATION_SECRET", "integration-secret")
+    monkeypatch.setattr(
+        "app.api.routes.jira_client.add_build_comment", fake_add_build_comment
+    )
+
+    response = client.post(
+        "/jira/build-status",
+        headers={"X-Jira-Integration-Secret": "integration-secret"},
+        json={
+            "issue_key": "RES-42",
+            "build_number": "15",
+            "status": "SUCCESS",
+            "build_url": "https://jenkins.example/job/15",
+            "commit": "abc123",
+        },
+    )
+
+    assert response.status_code == 200
+    assert response.json()["transition"] == "Done"

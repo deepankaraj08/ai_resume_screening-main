@@ -4,6 +4,25 @@ Write-Host "========================================================" -Foregroun
 
 $rootDir = Split-Path -Parent $MyInvocation.MyCommand.Path
 
+# Load local configuration for the backend process without printing secrets.
+$envFile = Join-Path $rootDir ".env"
+if (Test-Path $envFile) {
+    Get-Content $envFile | ForEach-Object {
+        $line = $_.Trim()
+        if ($line -and -not $line.StartsWith("#") -and $line.Contains("=")) {
+            $separator = $line.IndexOf("=")
+            $key = $line.Substring(0, $separator).Trim()
+            $value = $line.Substring($separator + 1).Trim()
+            if ($value.Length -ge 2 -and (($value.StartsWith('"') -and $value.EndsWith('"')) -or ($value.StartsWith("'") -and $value.EndsWith("'")))) {
+                $value = $value.Substring(1, $value.Length - 2)
+            }
+            if ($key -match '^[A-Za-z_][A-Za-z0-9_]*$') {
+                [Environment]::SetEnvironmentVariable($key, $value, "Process")
+            }
+        }
+    }
+}
+
 # 1. Virtual Environment
 if (-not (Test-Path "$rootDir\ml-model\venv")) {
     Write-Host "[1/4] Creating Python virtual environment..." -ForegroundColor Yellow
