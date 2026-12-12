@@ -20,6 +20,11 @@ spec:
           imagePullPolicy: {{ .Values.backend.image.pullPolicy }}
           ports:
             - containerPort: {{ .Values.backend.port }}
+          {{- if .Values.backend.jira.existingSecret }}
+          envFrom:
+            - secretRef:
+                name: {{ .Values.backend.jira.existingSecret }}
+          {{- end }}
           resources:
             {{- toYaml .Values.backend.resources | nindent 12 }}
           readinessProbe:

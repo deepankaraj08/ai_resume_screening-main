@@ -3,6 +3,8 @@
 # or by pointing to a different file: helm install ... -f values-production.yaml
 
 backend:
+  jira:
+    existingSecret: ""
   replicaCount: 1
   image:
     repository: 048834208080.dkr.ecr.ap-south-1.amazonaws.com/resume-backend

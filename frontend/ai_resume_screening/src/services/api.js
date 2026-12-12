@@ -22,3 +22,20 @@ export const downloadReport = async (results) => {
   });
   return res.data;
 };
+
+export const createJiraIssue = async (candidate) => {
+  const res = await axios.post(`${API_BASE}/jira/issues`, {
+    candidate,
+  });
+  return res.data;
+};
+
+export const createKanbanJiraIssue = async (story) => {
+  const res = await axios.post(`${API_BASE}/jira/kanban-issues`, story);
+  return res.data;
+};
+
+export const transitionJiraIssue = async (issueKey, status, kanbanToken) => {
+  const res = await axios.post(`${API_BASE}/jira/issues/${encodeURIComponent(issueKey)}/transition`, { status, kanban_token: kanbanToken });
+  return res.data;
+};

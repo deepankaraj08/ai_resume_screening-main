@@ -109,12 +109,26 @@ These are the rules currently coded in this project, not a validated hiring stan
 
 - **Docker is used.** The Dockerfiles create separate backend and frontend images; Compose runs them together on one machine.
 - **Jenkins is configured, but it does not run just because the app starts.** The `Jenkinsfile` describes an automated test/build/publish pipeline. To use it, a Jenkins server/agent and Docker Hub credentials must be configured.
-- **No Jira integration is configured in the project files.** Jenkins is the CI tool shown here; Jira is a separate issue-tracking tool and is not required to run this app.
+- **Jira integration is configured.** The backend can create issues from candidate results, receive Jira webhooks, and add Jenkins build status to an issue.
 - **Kubernetes and Helm deployment files are included.** They are an optional deployment route and are not needed for the two local run options above.
 - **Prometheus metrics integration is prepared.** It is for monitoring the backend, not for resume scoring.
 - **Render configuration is included** as another possible backend hosting route.
 
-## 4. Presentation outline
+## 4. Configure Jira
+
+1. Copy `.env.example` to `.env` and set the Jira Cloud URL, account email, API token, and project key. The project key must allow the configured issue types (`Task` and `Story` by default).
+2. Generate two long random secrets for `JIRA_WEBHOOK_SECRET` and `JIRA_INTEGRATION_SECRET`.
+3. Start the app with Docker Compose, or use `run.ps1` for local development. Both load Jira settings from `.env`; credentials stay in the backend environment and are not sent to the browser.
+4. In Jira, create a webhook that sends issue events to `https://your-backend.example/jira/webhooks?secret=YOUR_WEBHOOK_SECRET`. Jira Cloud webhook configuration does not support custom headers, so the URL secret is used.
+5. In Jenkins, create these credentials:
+   - `jira-api-url`: the public backend URL, such as `https://your-backend.example`
+   - `jira-integration-secret`: the value of `JIRA_INTEGRATION_SECRET`
+   - `jira-issue-key`: the Jira issue that should receive build notifications
+6. Run the Jenkins pipeline. Its final stage posts build status and commit details to the configured Jira issue.
+
+The candidate detail panel and Kanban cards each have an explicit **Create Jira Issue** action. Kanban issue descriptions include the user story, epic, story points, sprint, and board status. Once linked, moving a Kanban card requests the matching Jira workflow status transition; the card stays in its current column and shows an error if Jira cannot make that transition. Jira transition names and available issue types depend on the Jira project workflow. Use a least-privilege Jira API token and never commit `.env`.
+
+## 5. Presentation outline
 
 ### Suggested 6-slide structure
 
